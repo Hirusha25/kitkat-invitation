@@ -100,6 +100,9 @@
   .empty { color: var(--muted); font-size: 14px; padding: 12px 0; }
 
   .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .made { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .made .search { flex: 1 1 260px; font-size: 13px; }
+  a.btn { text-decoration: none; display: inline-block; }
   .search { flex: 1 1 200px; min-width: 0; background: rgba(0,0,0,.25); border: 1px solid var(--line-strong); border-radius: 99px; padding: 8px 14px; font-size: 14px; }
   .search:focus { outline: none; border-color: var(--gold); }
   .select { background: rgba(0,0,0,.25); border: 1px solid var(--line-strong); border-radius: 99px; padding: 8px 12px; font-size: 14px; }
@@ -197,6 +200,21 @@
     <h2>Invitations opened each day</h2>
     <p class="note">Visits that opened a link, with replies marked in green. Colombo time, up to the last 30 days.</p>
     <div class="chart" id="daily"></div>
+  </section>
+
+  <section class="card">
+    <h2>Add a guest</h2>
+    <p class="note">Type the name as it should appear on the invitation. The personal link is made straight away and the guest joins the list below.</p>
+    <form class="tools" id="add-form" autocomplete="off" novalidate>
+      <input class="search" id="add-name" type="text" maxlength="120" placeholder="Guest name, e.g. Refhan Razeen" aria-label="Guest name">
+      <button class="btn" id="add-go" type="submit">Create link</button>
+    </form>
+    <div class="made" id="made" hidden>
+      <input class="search" id="made-link" type="text" readonly aria-label="Personal invite link">
+      <button class="btn" id="made-copy" type="button">Copy link</button>
+      <a class="btn" id="made-wa" target="_blank" rel="noopener">Send on WhatsApp</a>
+      <a class="btn" id="made-open" target="_blank" rel="noopener">Preview</a>
+    </div>
   </section>
 
   <section class="card">
@@ -338,8 +356,28 @@
   }
   const when = (t) => { const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(t || ""); if (!m) return ""; return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]}, ${m[4]}:${m[5]}`; };
   const dayLabel = (d) => { const [y, m, dd] = d.split("-"); return `${+dd} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m-1]}`; };
-  const slug = (n) => n.trim().replace(/&/g, " and ").replace(/[^\p{L}\p{N}.]+/gu, "-").replace(/^-+|-+$/g, "");
+  const slug = (n) => n.trim().replace(/&/g, " and ").replace(/[^\p{L}\p{N}.]+/gu, "-").replace(/\.-/g, ".").replace(/^-+|-+$/g, "");   // same rule as the invitation's own link builder
   const linkFor = (n) => INVITE + "#" + slug(n);
+
+  // ---- add a guest: make the personal link and put them on the list ----
+  $("add-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("add-name").value.replace(/\s+/g, " ").trim();
+    if (!slug(name)) { toast("Type the guest's name first"); $("add-name").focus(); return; }
+    const go = $("add-go"); go.disabled = true; go.classList.add("spin");
+    try {
+      const r = await api({ type: "invited", guests: [name] });
+      if (!r || !r.ok) throw new Error("network");
+      const u = linkFor(name);
+      $("made-link").value = u; $("made-open").href = u;
+      $("made-wa").href = "https://wa.me/?text=" + encodeURIComponent(u);
+      $("made").hidden = false; $("add-name").value = "";
+      try { await navigator.clipboard.writeText(u); toast("Link for " + name + " created and copied"); } catch (x) { toast("Link for " + name + " created"); }
+      refresh(true);
+    } catch (x) { toast("Couldn't add the guest. Check your connection and try again."); }
+    finally { go.disabled = false; go.classList.remove("spin"); }
+  });
+  $("made-copy").addEventListener("click", async () => { const u = $("made-link").value; try { await navigator.clipboard.writeText(u); toast("Link copied"); } catch (x) { $("made-link").select(); } });
   const OPEN_LINK = INVITE + "invitation/";
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
