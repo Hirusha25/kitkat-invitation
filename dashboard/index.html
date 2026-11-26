@@ -229,6 +229,7 @@
         <option value="awaiting">Awaiting a reply</option>
         <option value="Not opened">Not opened yet</option>
       </select>
+      <button class="btn" id="export-xlsx" type="button">Export full status (Excel)</button>
       <button class="btn" id="export-all" type="button">Export guest list</button>
       <button class="btn" id="export-att" type="button">Export attending</button>
     </div>
@@ -503,7 +504,44 @@
   const HEAD = ["Guest", "Came through", "Status", "Last seen", "Visits", "Device", "Mobile", "Email", "Message", "Link"];
   const line = (g) => [g.guest, g.guestLink ? "Guest link" : "Personal link", g.status, when(g.lastSeen), g.visits, g.device, g.mobile, g.email, g.message, g.guestLink ? OPEN_LINK : linkFor(g.guest)];
   $("export-all").addEventListener("click", () => { if (DATA) download("kitkat-invite-guests.csv", [HEAD, ...visible().map(line)]); });
-  $("export-att").addEventListener("click", () => { if (DATA) download("kitkat-invite-attending.csv", [HEAD, ...DATA.guests.filter((g) => g.response === "Attending").map(line)]); });
+  // ---- full status workbook: Summary, Attending, Declined, Awaiting a reply, All guests ----
+  function loadXLSX() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    return new Promise((ok, no) => { const s = el("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = () => ok(window.XLSX); s.onerror = no; document.head.append(s); });
+  }
+  $("export-xlsx").addEventListener("click", async () => {
+    if (!DATA) return;
+    const b = $("export-xlsx"); b.classList.add("spin");
+    try {
+      const X = await loadXLSX();
+      const onList = new Set(DATA.activity.filter((r) => r.Event === "Invited").map((r) => r.Guest.trim()));
+      const people = DATA.guests.filter((g) => g.guest !== "You are Invited").slice().sort((a, b) => a.rank - b.rank || a.guest.localeCompare(b.guest));
+      const link = (g) => g.guestLink ? OPEN_LINK : linkFor(g.guest);
+      const replyOn = (g) => { const r = DATA.activity.filter((a) => a.Event === "RSVP" && a.Guest.trim() === g.guest).map((a) => a.Time).sort().pop(); return when(r); };
+      const HD = ["Guest", "Status", "Replied on", "Last seen", "Visits", "Device", "Mobile", "Email", "Message", "On the invited list", "Came through", "Link"];
+      const row = (g) => [g.guest, g.status, g.replied ? replyOn(g) : "", when(g.lastSeen), g.visits, g.device, g.mobile, g.email, g.message, onList.has(g.guest) ? "Yes" : "No", g.guestLink ? "Guest link" : "Personal link", link(g)];
+      const sheet = (rows) => { const ws = X.utils.aoa_to_sheet(rows); ws["!cols"] = [28, 20, 14, 14, 7, 10, 16, 26, 36, 10, 13, 52].map((w) => ({ wch: w })); return ws; };
+      const att = people.filter((g) => g.status === "Attending"), dec = people.filter((g) => g.status === "Declined"), wait = people.filter((g) => !g.replied);
+      const general = DATA.guests.find((g) => g.guest === "You are Invited");
+      const wb = X.utils.book_new();
+      const sum = X.utils.aoa_to_sheet([
+        ["KitKat \"A New Chapter\": RSVP status"], ["Exported " + when(new Date(Date.now() + 5.5 * 36e5).toISOString().replace("T", " ")) + " (Colombo time)"], [],
+        ["Guests (on the list or opened a personal link)", people.length], ["On the invited list", onList.size],
+        ["Replied", att.length + dec.length], ["Attending", att.length], ["Declined", dec.length],
+        ["Opened, no reply yet", wait.filter((g) => g.opened).length], ["Not opened yet", wait.filter((g) => !g.opened).length],
+        ["General link (no name): visits", general ? general.visits : 0]]);
+      sum["!cols"] = [{ wch: 48 }, { wch: 10 }];
+      X.utils.book_append_sheet(wb, sum, "Summary");
+      X.utils.book_append_sheet(wb, sheet([HD, ...att.map(row)]), "Attending");
+      X.utils.book_append_sheet(wb, sheet([HD, ...dec.map(row)]), "Declined");
+      X.utils.book_append_sheet(wb, sheet([HD, ...wait.map(row)]), "Awaiting a reply");
+      X.utils.book_append_sheet(wb, sheet([HD, ...people.map(row)]), "All guests");
+      X.writeFile(wb, "kitkat-invite-rsvp-status.xlsx");
+      toast("Excel downloaded");
+    } catch (e) { toast("Couldn't make the Excel file. Check your connection and try again."); }
+    finally { b.classList.remove("spin"); }
+  });
+  $("export-att").addEventListener("click",() => { if (DATA) download("kitkat-invite-attending.csv", [HEAD, ...DATA.guests.filter((g) => g.response === "Attending").map(line)]); });
 
   // ---- start: sign straight in if this device is still signed in ----
   (async () => {
