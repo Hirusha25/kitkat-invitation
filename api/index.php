@@ -60,6 +60,7 @@ const EVENTS = [
     'card'       => 'Viewed invitation',
     'calendar'   => 'Added to calendar',
     'directions' => 'Opened directions',
+    'reminder'   => 'Opened reminder',
     'rsvp'       => 'RSVP',
 ];
 

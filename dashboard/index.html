@@ -480,7 +480,7 @@
 
   function drawFeed(activity) {
     const ol = $("feed"); ol.replaceChildren();
-    const VERB = { "Opened link": "opened their link", "Opened envelope": "opened the envelope", "Viewed invitation": "saw the invitation", "Added to calendar": "added it to their calendar", "Opened directions": "opened directions" };
+    const VERB = { "Opened link": "opened their link", "Opened envelope": "opened the envelope", "Viewed invitation": "saw the invitation", "Added to calendar": "added it to their calendar", "Opened directions": "opened directions", "Opened reminder": "opened the reminder" };
     const rows = activity.filter((r) => r.Event !== "Invited").sort((a, b) => b.Time.localeCompare(a.Time)).slice(0, 12);
     if (!rows.length) { ol.append(el("li", "empty", "Nothing yet.")); return; }
     rows.forEach((r) => { const li = el("li"), p = el("span"); p.append(el("b", null, r.Guest), " " + (r.Event === "RSVP" ? (r.Response === "Attending" ? "replied: attending" : "replied: declined") : (VERB[r.Event] || r.Event)));
