@@ -85,14 +85,19 @@
 
   /* 1. the waiting envelope: bobs gently, the seal glows; a tap opens the full invitation */
   .env-wrap { margin-top: calc(var(--s) * 5); display: flex; flex-direction: column; align-items: center; gap: calc(var(--s) * 2.4); text-decoration: none; }
-  .env { position: relative; display: block; width: calc(var(--s) * 38); aspect-ratio: 3 / 2; border-radius: calc(var(--s) * .8);
-    background: url(img/env-back.jpg) center / cover; box-shadow: 0 calc(var(--s) * 2.2) calc(var(--s) * 4) rgba(0,0,0,.5), inset 0 0 0 1px rgba(232,201,138,.4);
-    animation: bob 3.4s ease-in-out infinite; transform-origin: 50% 100%; }
-  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2.2deg) } 50% { transform: translateY(calc(var(--s) * -1.6)) rotate(1.6deg) } }
-  .env .glow { position: absolute; left: 50%; top: 56%; width: calc(var(--s) * 22); height: calc(var(--s) * 22); transform: translate(-50%, -50%);
+  .env-stage { position: relative; display: block; width: calc(var(--s) * 46); padding-bottom: calc(var(--s) * 3.4); perspective: 700px; }
+  .env-shadow { position: absolute; left: 6%; right: 6%; bottom: 0; height: calc(var(--s) * 5); background: url(img/env-shadow.png) center / 100% 100%; animation: shadowbob 3.4s ease-in-out infinite; }
+  @keyframes shadowbob { 0%, 100% { transform: scale(1); opacity: .9 } 50% { transform: scale(.86); opacity: .6 } }
+  .env { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: calc(var(--s) * .7);
+    background: url(img/env-light.png) center / 100% 100%, url(img/env-back.jpg) center / cover;
+    box-shadow: 0 calc(var(--s) * 1.4) calc(var(--s) * 2.6) rgba(0,0,0,.45), 0 calc(var(--s) * .3) calc(var(--s) * .5) rgba(0,0,0,.35),
+                inset 0 0 0 1px rgba(232,201,138,.55), inset 0 0 0 calc(var(--s) * .9) rgba(0,0,0,0), inset 0 0 0 calc(var(--s) * 1) rgba(232,201,138,.18);
+    animation: bob 3.4s ease-in-out infinite; transform-origin: 50% 100%; transform-style: preserve-3d; }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotateX(8deg) rotate(-2deg) } 50% { transform: translateY(calc(var(--s) * -2)) rotateX(4deg) rotate(1.4deg) } }
+  .env .glow { position: absolute; left: 50%; top: 56%; width: calc(var(--s) * 27); height: calc(var(--s) * 27); transform: translate(-50%, -50%);
     background: url(img/glow.png) center / 100% 100%; animation: glowpulse 2.6s ease-in-out infinite; pointer-events: none; }
   @keyframes glowpulse { 0%, 100% { opacity: .15; transform: translate(-50%, -50%) scale(.8) } 50% { opacity: .95; transform: translate(-50%, -50%) scale(1.08) } }
-  .env .seal { position: absolute; left: 50%; top: 56%; width: calc(var(--s) * 12.5); height: auto; transform: translate(-50%, -50%); filter: drop-shadow(0 calc(var(--s) * .5) calc(var(--s) * .8) rgba(0,0,0,.55)); animation: sealbeat 2.6s ease-in-out infinite; }
+  .env .seal { position: absolute; left: 50%; top: 56%; width: calc(var(--s) * 15.5); height: auto; transform: translate(-50%, -50%); filter: drop-shadow(0 calc(var(--s) * .5) calc(var(--s) * .8) rgba(0,0,0,.55)); animation: sealbeat 2.6s ease-in-out infinite; }
   @keyframes sealbeat { 0%, 100% { transform: translate(-50%, -50%) scale(1) } 50% { transform: translate(-50%, -50%) scale(1.06) } }
   .env .shine { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
   .env .shine::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 30%; left: -40%; transform: skewX(-20deg);
@@ -100,7 +105,7 @@
   @keyframes sweep { 0% { left: -40% } 35%, 100% { left: 130% } }
   .env-cap { font-size: calc(var(--s) * 3.1); font-weight: 500; letter-spacing: .05em; padding-bottom: 2px; border-bottom: 1px solid rgba(246,234,210,.5); }
   .env-wrap:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
-  .env-wrap:active .env { transform: scale(.96); }
+  .env-wrap:active .env { animation-play-state: paused; filter: brightness(1.12); }
 
   /* 2. flip-clock countdown */
   .count { margin-top: calc(var(--s) * 5); display: flex; gap: calc(var(--s) * 2.2); }
@@ -255,7 +260,7 @@
     <p class="dear ink-name" id="dear"></p>
     <h1 class="ink-gold">Your invitation<br>is waiting</h1>
     <a class="env-wrap" id="view" href="./" aria-label="Open your invitation">
-      <span class="env" aria-hidden="true"><span class="glow"></span><img class="seal" src="img/seal-kitkat.webp" alt="" width="360" height="368"><span class="shine"></span></span>
+      <span class="env-stage" aria-hidden="true"><span class="env-shadow"></span><span class="env"><span class="glow"></span><img class="seal" src="img/seal-kitkat.webp" alt="" width="360" height="368"><span class="shine"></span></span></span>
       <span class="env-cap ink-cream">Tap to open your invitation</span>
     </a>
     <div class="count" id="count" role="timer" aria-label="Time until the event">
